@@ -11,6 +11,7 @@ import {
   LandmarkIcon,
   BarChart3Icon,
   CalculatorIcon,
+  CalendarRangeIcon,
   ReceiptTextIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -65,6 +66,7 @@ export const NAV_GROUPS: NavGroup[] = [
     itens: [
       { href: "/dividas", label: "Dívidas", icon: HandCoinsIcon },
       { href: "/compras-futuras", label: "Quero comprar", icon: ShoppingBagIcon },
+      { href: "/planejamento", label: "Planejamento", icon: CalendarRangeIcon },
       { href: "/relatorios", label: "Relatórios", icon: BarChart3Icon },
     ],
   },
