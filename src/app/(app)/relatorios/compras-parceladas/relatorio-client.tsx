@@ -127,6 +127,10 @@ export function RelatorioComprasParceladasClient({
   const totalCompras = filtradas.length;
   const totalFalta = filtradas.reduce((s, l) => s + l.faltaPagar, 0);
   const totalOriginal = filtradas.reduce((s, l) => s + l.valorTotal, 0);
+  // Quanto as parcelas em andamento pesam por mês (compras já quitadas ficam de fora).
+  const totalParcelasMes = filtradas
+    .filter((l) => l.faltaPagar > 0)
+    .reduce((s, l) => s + l.valorParcela, 0);
 
   const projecao = useMemo(() => {
     type Bucket = {
@@ -294,7 +298,7 @@ export function RelatorioComprasParceladasClient({
         </div>
       </Card>
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         <ResumoCard
           label="Total de compras"
           valor={String(totalCompras)}
@@ -303,6 +307,11 @@ export function RelatorioComprasParceladasClient({
         <ResumoCard
           label="Valor total original"
           valor={formatBRL(totalOriginal)}
+        />
+        <ResumoCard
+          label="Parcelas por mês"
+          valor={formatBRL(totalParcelasMes)}
+          hint="soma das parcelas em andamento"
         />
         <ResumoCard
           label="Falta pagar"
