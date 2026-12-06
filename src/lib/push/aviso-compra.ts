@@ -12,12 +12,24 @@ import type { Notificacao } from "./enviar";
 
 export type CompraLancada =
   | { tipo: "cartao"; cartaoId: string; descricao: string; valor: number }
-  | { tipo: "despesa"; descricao: string; valor: number };
+  | { tipo: "despesa"; descricao: string; valor: number }
+  // Conferência de fatura cadastra várias compras de uma vez. Um push por
+  // compra encheria o celular do outro de avisos repetidos; vai um só, com a
+  // quantidade e a soma dos valores totais.
+  | { tipo: "lote"; cartaoId: string; quantidade: number; valor: number };
 
 export function montarAvisoDeCompra(
   quemLancou: string,
   compra: CompraLancada,
 ): Notificacao {
+  if (compra.tipo === "lote") {
+    const n = compra.quantidade;
+    return {
+      title: `${quemLancou} lançou ${n} ${n === 1 ? "compra" : "compras"}`,
+      body: `Conferência da fatura — ${formatBRL(compra.valor)}`,
+      url: `/cartoes/${compra.cartaoId}`,
+    };
+  }
   return {
     title: `${quemLancou} lançou`,
     body: `${compra.descricao} — ${formatBRL(compra.valor)}`,

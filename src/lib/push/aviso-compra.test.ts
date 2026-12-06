@@ -14,6 +14,28 @@ describe("montarAvisoDeCompra", () => {
     expect(aviso.url).toBe("/cartoes/nubank");
   });
 
+  it("lote da conferência de fatura: um aviso só, com quantidade e soma", () => {
+    const aviso = montarAvisoDeCompra("Bruno", {
+      tipo: "lote",
+      cartaoId: "nubank",
+      quantidade: 5,
+      valor: 412.3,
+    });
+    expect(aviso.title).toBe("Bruno lançou 5 compras");
+    expect(aviso.body).toMatch(/^Conferência da fatura — R\$\s412,30$/);
+    expect(aviso.url).toBe("/cartoes/nubank");
+  });
+
+  it("lote de uma compra usa o singular", () => {
+    const aviso = montarAvisoDeCompra("Bruno", {
+      tipo: "lote",
+      cartaoId: "nubank",
+      quantidade: 1,
+      valor: 10,
+    });
+    expect(aviso.title).toBe("Bruno lançou 1 compra");
+  });
+
   it("despesa avulsa abre a tela de despesas", () => {
     const aviso = montarAvisoDeCompra("Bruno", {
       tipo: "despesa",

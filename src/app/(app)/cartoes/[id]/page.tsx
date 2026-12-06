@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, ListChecksIcon } from "lucide-react";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
@@ -173,6 +173,16 @@ export default async function CartaoDetailPage({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <MonthSwitcher mes={mes} />
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={
+                <Link href={`/cartoes/${cartao.id}/conferir?mes=${mes.chave}`}>
+                  <ListChecksIcon />
+                  Conferir fatura
+                </Link>
+              }
+            />
             <NovaAssinatura />
             <NovaCompra />
           </div>
