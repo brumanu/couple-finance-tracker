@@ -1,3 +1,4 @@
+import { getMesAberto, resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -10,7 +11,6 @@ import { createClient } from "@/lib/supabase/server";
 import {
   hojeISO,
   mesProximo,
-  parseMesParam,
   vigenteNoMes,
   type MesRef,
 } from "@/lib/mes";
@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MonthSwitcher } from "./month-switcher";
+import { FecharMesBotao } from "./fechar-mes-botao";
 import { PagarConta, PagarFatura } from "./pagar/pagar-botoes";
 import { DesmarcarButton } from "./pagar/desmarcar-button";
 import { DespesaDialogs, NovaDespesa } from "./despesas/despesa-dialogs";
@@ -155,7 +156,10 @@ export default async function DashboardPage({
   const supabase = await createClient();
   const params = await searchParams;
   const mesParam = typeof params.mes === "string" ? params.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
+  // "Fechar mês" só aparece olhando o mês aberto; em outro mês não faz sentido.
+  const mesAberto = await getMesAberto();
+  const podeFechar = mesAberto.chave === mes.chave;
 
   const hoje = hojeISO();
   const hojeDia = Number(hoje.slice(8, 10));
@@ -497,6 +501,13 @@ export default async function DashboardPage({
           </div>
           <div className="flex items-center gap-3">
             <MonthSwitcher mes={mes} />
+            {podeFechar && (
+              <FecharMesBotao
+                chave={mes.chave}
+                label={mes.label}
+                proximoLabel={mesProximo(mes).label}
+              />
+            )}
             <div className="hidden md:block">
               <NovaDespesa />
             </div>

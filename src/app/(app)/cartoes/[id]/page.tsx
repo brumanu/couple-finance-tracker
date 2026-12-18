@@ -1,3 +1,4 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { parseMesParam } from "@/lib/mes";
 import { formatBRL } from "@/lib/format";
 import {
   faturaDoMes,
@@ -59,7 +59,7 @@ export default async function CartaoDetailPage({
   const { id } = await params;
   const sp = await searchParams;
   const mesParam = typeof sp.mes === "string" ? sp.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
 
   const [, cartaoRes] = await Promise.all([
     requireSession(),

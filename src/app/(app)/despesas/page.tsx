@@ -1,10 +1,11 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getCartoesParaSelecao } from "@/lib/cartoes-selection";
 import { getCategorias } from "@/lib/categorias-server";
 import { getMembrosCasal } from "@/lib/membros-server";
-import { parseMesParam, mesAnterior } from "@/lib/mes";
+import { mesAnterior } from "@/lib/mes";
 import { formatBRL } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { MonthSwitcher } from "../month-switcher";
@@ -42,7 +43,7 @@ export default async function DespesasPage({
 
   const params = await searchParams;
   const mesParam = typeof params.mes === "string" ? params.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
   const anterior = mesAnterior(mes);
 
   const [cartoes, categorias, membros] = await Promise.all([

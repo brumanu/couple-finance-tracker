@@ -1,3 +1,4 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
@@ -6,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  parseMesParam,
   mesAnterior,
   vigenteNoMes,
   type MesRef,
@@ -209,7 +209,7 @@ export default async function RelatorioRendaXDespesaPage({
 
   const sp = await searchParams;
   const mesParam = typeof sp.mes === "string" ? sp.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
   const anterior = mesAnterior(mes);
 
   // Cutoff pra compras_cartao: uma compra feita há mais de 60 meses (máximo

@@ -1,3 +1,4 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
@@ -7,7 +8,6 @@ import { getCategorias } from "@/lib/categorias-server";
 import { categoriasDaLinha } from "@/lib/categorias-extras";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { parseMesParam } from "@/lib/mes";
 import { parcelaNoMes, assinaturaAtivaNoMes } from "@/lib/cartao-calc";
 import { MonthSwitcher } from "../../month-switcher";
 import {
@@ -35,7 +35,7 @@ export default async function RelatorioMaioresGastosPage({
 }: PageProps<"/relatorios/maiores-gastos">) {
   const sp = await searchParams;
   const mesParam = typeof sp.mes === "string" ? sp.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
 
   const [, dados, categorias] = await Promise.all([
     requireSession(),

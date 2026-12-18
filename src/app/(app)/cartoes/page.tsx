@@ -1,3 +1,4 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRightIcon } from "lucide-react";
@@ -6,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { parseMesParam } from "@/lib/mes";
 import { formatBRL } from "@/lib/format";
 import { MonthSwitcher } from "../month-switcher";
 import {
@@ -37,7 +37,7 @@ export default async function CartoesPage({
 
   const params = await searchParams;
   const mesParam = typeof params.mes === "string" ? params.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
 
   const [, bancosRes, cartoesRes, comprasRes, assinRes] = await Promise.all([
     requireSession(),

@@ -1,3 +1,4 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
@@ -10,7 +11,6 @@ import {
 } from "@/lib/categorias-extras";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { parseMesParam } from "@/lib/mes";
 import {
   mesPrimeiraParcela,
   parcelaNoMes,
@@ -84,7 +84,7 @@ export default async function RelatorioComprasParceladasPage({
 
   const sp = await searchParams;
   const mesParam = typeof sp.mes === "string" ? sp.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
 
   // Cutoff: uma compra feita há mais de 60 meses (máximo de parcelas) antes
   // do mês alvo não pode ter parcela ativa nesse mês.

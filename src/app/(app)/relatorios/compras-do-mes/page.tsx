@@ -1,3 +1,4 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
@@ -9,7 +10,6 @@ import { dadosDoMes, type LancamentoDoMes } from "@/lib/gastos-do-mes";
 import { getMembrosCasal } from "@/lib/membros-server";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { parseMesParam } from "@/lib/mes";
 import { parcelaNoMes, assinaturaAtivaNoMes } from "@/lib/cartao-calc";
 import { MonthSwitcher } from "../../month-switcher";
 import type { DespesaRow } from "../../despesas/despesa-form-dialog";
@@ -34,7 +34,7 @@ export default async function RelatorioComprasDoMesPage({
 
   const sp = await searchParams;
   const mesParam = typeof sp.mes === "string" ? sp.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
 
   const [, dados, bancosRes, categorias, membros] = await Promise.all([
     requireSession(),

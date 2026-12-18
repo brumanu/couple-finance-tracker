@@ -1,3 +1,4 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
@@ -7,7 +8,6 @@ import { getMembrosCasal } from "@/lib/membros-server";
 import { QUEM_CASAL } from "@/lib/membros";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { parseMesParam } from "@/lib/mes";
 import { parcelaNoMes, assinaturaAtivaNoMes } from "@/lib/cartao-calc";
 import { formatBRL } from "@/lib/format";
 import { MonthSwitcher } from "../../month-switcher";
@@ -60,7 +60,7 @@ export default async function RelatorioGastosPorPessoaPage({
 }: PageProps<"/relatorios/gastos-por-pessoa">) {
   const sp = await searchParams;
   const mesParam = typeof sp.mes === "string" ? sp.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
 
   const [, membros, dados] = await Promise.all([
     requireSession(),

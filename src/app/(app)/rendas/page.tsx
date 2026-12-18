@@ -1,8 +1,9 @@
+import { resolverMes } from "@/lib/mes-aberto";
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getCategorias } from "@/lib/categorias-server";
-import { parseMesParam, vigenteNoMes } from "@/lib/mes";
+import { vigenteNoMes } from "@/lib/mes";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { formatBRL } from "@/lib/format";
@@ -65,7 +66,7 @@ export default async function RendasPage({
 
   const params = await searchParams;
   const mesParam = typeof params.mes === "string" ? params.mes : undefined;
-  const mes = parseMesParam(mesParam);
+  const mes = await resolverMes(mesParam);
 
   const [, categorias, { data: rendas }, { data: rendasExtra }] =
     await Promise.all([
