@@ -1,4 +1,5 @@
 import { resolverMes } from "@/lib/mes-aberto";
+import { mesProximo } from "@/lib/mes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -199,6 +200,24 @@ export default async function CartaoDetailPage({
             >
               {formatBRL(fatura.total)}
             </p>
+            {fatura.creditoAbatido > 0 && (
+              <p className="text-sm text-emerald-700 dark:text-emerald-400">
+                Crédito abatido nesta fatura:{" "}
+                <span className="tabular-nums">
+                  {formatBRL(fatura.creditoAbatido)}
+                </span>
+              </p>
+            )}
+            {fatura.creditoParaProximoMes > 0 && (
+              <p className="text-sm text-emerald-700 dark:text-emerald-400">
+                Sobram{" "}
+                <span className="tabular-nums">
+                  {formatBRL(fatura.creditoParaProximoMes)}
+                </span>{" "}
+                de crédito pra abater a fatura de{" "}
+                {mesProximo(mes).label}.
+              </p>
+            )}
             <p className="text-sm text-muted-foreground">
               {(() => {
                 const nC = fatura.parcelas.length;
@@ -293,7 +312,7 @@ export default async function CartaoDetailPage({
                             {formatBRL(c.valor_total)}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
-                            à vista
+                            {Number(c.valor_total) < 0 ? "crédito" : "à vista"}
                           </p>
                         </div>
                       ) : (

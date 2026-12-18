@@ -165,8 +165,33 @@ export function parcelaNoMes(
 }
 
 /**
+ * Crédito no cartão (estorno, reembolso) é uma compra de valor negativo, à
+ * vista. Fica na mesma tabela pra todo lugar que já lê compras enxergá-lo.
+ */
+export function ehCredito(compra: Pick<CompraCartaoInfo, "valor_total">): boolean {
+  return Number(compra.valor_total) < 0;
+}
+
+// Limite do laço de sobra: uma fatura nunca fica negativa, então o crédito
+// escorre mês a mês até acabar. 60 meses cobre qualquer caso real.
+const MAX_MESES_DE_SOBRA = 60;
+
+/** Índice absoluto do mês, pra comparar e andar sem se preocupar com o ano. */
+function indiceDoMes(m: MesRef): number {
+  return m.ano * 12 + (m.mes - 1);
+}
+
+function mesDoIndice(i: number): MesRef {
+  return buildMes(Math.floor(i / 12), (i % 12) + 1);
+}
+
+/**
  * Calcula a fatura consolidada de um cartão para o mês alvo:
  * total + parcelas de compras + assinaturas ativas.
+ *
+ * Créditos abatem a fatura do mês em que caem e, se passarem do total, a
+ * sobra vai pro mês seguinte — como o banco faz. A fatura nunca fica
+ * negativa; o que sobra aparece em `creditoParaProximoMes`.
  */
 export function faturaDoMes(
   cartao: CartaoInfo,
@@ -185,41 +210,77 @@ export function faturaDoMes(
     assinatura: AssinaturaCartaoInfo;
     valor: number;
   }[];
+  /** Quanto de crédito (deste mês + sobras) foi descontado desta fatura. */
+  creditoAbatido: number;
+  /** Crédito que sobrou depois desta fatura e vai abater a próxima. */
+  creditoParaProximoMes: number;
 } {
-  const parcelas: {
-    compra: CompraCartaoInfo;
-    numero: number;
-    total: number;
-    valor: number;
-  }[] = [];
-  const assinaturasAtivas: {
-    assinatura: AssinaturaCartaoInfo;
-    valor: number;
-  }[] = [];
-  let total = 0;
-  for (const c of compras) {
-    if (c.cartao_id !== cartao.id) continue;
-    const info = parcelaNoMes(c, cartao, mesAlvo);
-    if (!info) continue;
-    parcelas.push({
-      compra: c,
-      numero: info.numero,
-      total: info.total,
-      valor: info.valor,
-    });
-    total += info.valor;
+  const doCartao = compras.filter((c) => c.cartao_id === cartao.id);
+
+  // Débitos e créditos brutos de um mês (créditos em valor positivo).
+  const brutoDoMes = (mes: MesRef) => {
+    let debitos = 0;
+    let creditos = 0;
+    const parcelas: {
+      compra: CompraCartaoInfo;
+      numero: number;
+      total: number;
+      valor: number;
+    }[] = [];
+    const assinaturasAtivas: {
+      assinatura: AssinaturaCartaoInfo;
+      valor: number;
+    }[] = [];
+    for (const c of doCartao) {
+      const info = parcelaNoMes(c, cartao, mes);
+      if (!info) continue;
+      parcelas.push({
+        compra: c,
+        numero: info.numero,
+        total: info.total,
+        valor: info.valor,
+      });
+      if (info.valor < 0) creditos += -info.valor;
+      else debitos += info.valor;
+    }
+    for (const a of assinaturas) {
+      if (a.cartao_id !== cartao.id) continue;
+      if (!assinaturaAtivaNoMes(a, mes)) continue;
+      const v = Number(a.valor_mensal);
+      assinaturasAtivas.push({ assinatura: a, valor: v });
+      debitos += v;
+    }
+    return { debitos, creditos, parcelas, assinaturasAtivas };
+  };
+
+  // Primeiro mês com crédito: antes dele não há sobra pra carregar.
+  let inicio: number | null = null;
+  for (const c of doCartao) {
+    if (!ehCredito(c)) continue;
+    const i = indiceDoMes(mesPrimeiraParcela(c.data_compra, cartao));
+    if (inicio === null || i < inicio) inicio = i;
   }
-  for (const a of assinaturas) {
-    if (a.cartao_id !== cartao.id) continue;
-    if (!assinaturaAtivaNoMes(a, mesAlvo)) continue;
-    const v = Number(a.valor_mensal);
-    assinaturasAtivas.push({ assinatura: a, valor: v });
-    total += v;
+
+  let sobra = 0;
+  if (inicio !== null) {
+    const alvo = indiceDoMes(mesAlvo);
+    const de = Math.max(inicio, alvo - MAX_MESES_DE_SOBRA);
+    // Do primeiro mês com crédito até o mês anterior ao alvo.
+    for (let i = de; i < alvo; i += 1) {
+      const b = brutoDoMes(mesDoIndice(i));
+      sobra = Math.max(0, sobra + b.creditos - b.debitos);
+    }
   }
+
+  const b = brutoDoMes(mesAlvo);
+  const disponivel = sobra + b.creditos;
+  const abatido = Math.min(b.debitos, disponivel);
   return {
-    total: Number(total.toFixed(2)),
-    parcelas,
-    assinaturas: assinaturasAtivas,
+    total: Number((b.debitos - abatido).toFixed(2)),
+    parcelas: b.parcelas,
+    assinaturas: b.assinaturasAtivas,
+    creditoAbatido: Number(abatido.toFixed(2)),
+    creditoParaProximoMes: Number((disponivel - abatido).toFixed(2)),
   };
 }
 

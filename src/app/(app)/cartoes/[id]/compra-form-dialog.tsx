@@ -97,9 +97,10 @@ export function CompraFormDialog({
   const defaults = useMemo(
     () => ({
       descricao: compra?.descricao ?? "",
+      credito: Number(compra?.valor_total ?? 0) < 0,
       valor_total:
         compra?.valor_total != null
-          ? Number(compra.valor_total).toFixed(2).replace(".", ",")
+          ? Math.abs(Number(compra.valor_total)).toFixed(2).replace(".", ",")
           : "",
       data_compra: compra?.data_compra ?? hojeISO(),
       parcelas: String(compra?.parcelas ?? 1),
@@ -125,7 +126,9 @@ export function CompraFormDialog({
   const [valorRaw, setValorRaw] = useState(defaults.valor_total);
   const [dataRaw, setDataRaw] = useState(defaults.data_compra);
   const [parcelasRaw, setParcelasRaw] = useState(defaults.parcelas);
-  const [emAndamento, setEmAndamento] = useState(defaults.em_andamento);
+  const [credito, setCredito] = useState(defaults.credito);
+  const [emAndamentoRaw, setEmAndamento] = useState(defaults.em_andamento);
+  const emAndamento = emAndamentoRaw && !credito;
   const [parcelaAtualRaw, setParcelaAtualRaw] = useState(
     defaults.parcela_atual,
   );
@@ -145,6 +148,7 @@ export function CompraFormDialog({
       setDataRaw(defaults.data_compra);
       setParcelasRaw(defaults.parcelas);
       setEmAndamento(defaults.em_andamento);
+      setCredito(defaults.credito);
       setParcelaAtualRaw(defaults.parcela_atual);
       setSelCategorias(defaults.categorias);
       setQuemGastou(defaults.quemGastou);
@@ -202,7 +206,7 @@ export function CompraFormDialog({
     )
       return null;
 
-    const valores = valoresParcelas(total, parcelas);
+    const valores = valoresParcelas(total, credito ? 1 : parcelas);
     const primeira = mesPrimeiraParcela(dataRaw, {
       dia_fechamento: diaFechamento,
       dia_vencimento: diaVencimento,
@@ -234,6 +238,7 @@ export function CompraFormDialog({
     diaVencimento,
     emAndamento,
     parcelaAtualRaw,
+    credito,
   ]);
 
   return (
@@ -260,8 +265,28 @@ export function CompraFormDialog({
         />
       </CampoForm>
 
+      <label className="flex items-start gap-2 rounded-2xl border border-border/60 p-4 text-sm">
+        <input
+          type="checkbox"
+          name="credito"
+          checked={credito}
+          onChange={(e) => setCredito(e.target.checked)}
+          className="mt-0.5 size-4 rounded border-input"
+        />
+        <span>
+          É um crédito (estorno ou reembolso)
+          <span className="block text-xs text-muted-foreground">
+            Abate a fatura do mês. Se passar do total, a sobra desconta da
+            fatura seguinte.
+          </span>
+        </span>
+      </label>
+
       <div className="grid grid-cols-2 gap-3">
-        <CampoForm htmlFor="valor_total" rotulo="Valor total (R$)">
+        <CampoForm
+          htmlFor="valor_total"
+          rotulo={credito ? "Valor do crédito (R$)" : "Valor total (R$)"}
+        >
           <Input
             id="valor_total"
             name="valor_total"
@@ -278,7 +303,10 @@ export function CompraFormDialog({
             </p>
           )}
         </CampoForm>
-        <CampoForm htmlFor="data_compra" rotulo="Data da compra">
+        <CampoForm
+          htmlFor="data_compra"
+          rotulo={credito ? "Data do crédito" : "Data da compra"}
+        >
           <Input
             id="data_compra"
             name="data_compra"
@@ -297,6 +325,10 @@ export function CompraFormDialog({
         </CampoForm>
       </div>
 
+      {credito ? (
+        <input type="hidden" name="parcelas" value="1" />
+      ) : (
+        <>
       <CampoForm htmlFor="parcelas" rotulo="Parcelas">
         <Input
           id="parcelas"
@@ -348,6 +380,9 @@ export function CompraFormDialog({
         )}
       </div>
 
+        </>
+      )}
+
       <CampoForm htmlFor="categorias" rotulo="Categorias (opcional)">
         <CategoriasComPrincipal
           categorias={categorias}
@@ -366,7 +401,12 @@ export function CompraFormDialog({
 
       {preview && (
         <div className="rounded-2xl border border-border/60 bg-muted p-4">
-          {preview.parcelas === 1 ? (
+          {credito ? (
+            <p className="text-sm">
+              Abate a fatura de <strong>{preview.mesAtualLabel}</strong>; o que
+              passar do total desconta nos meses seguintes.
+            </p>
+          ) : preview.parcelas === 1 ? (
             <p className="text-sm">
               Cai integralmente na fatura de{" "}
               <strong>{preview.mesAtualLabel}</strong>.

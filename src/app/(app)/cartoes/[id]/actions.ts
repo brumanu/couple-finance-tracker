@@ -45,9 +45,18 @@ async function montarLinha(supabase: SessaoDaAcao, formData: FormData) {
   const dados = parseForm(formData, ESQUEMA);
   if (typeof dados === "string") return dados;
 
+  // Crédito (estorno/reembolso): guardado como compra à vista de valor
+  // negativo. O usuário digita o valor positivo.
+  const credito = formData.get("credito") === "on";
+  if (credito) {
+    dados.valor_total = -Math.abs(dados.valor_total);
+    dados.parcelas = 1;
+  }
+
   const emAndamento =
-    formData.get("em_andamento") === "on" ||
-    formData.get("em_andamento") === "true";
+    !credito &&
+    (formData.get("em_andamento") === "on" ||
+      formData.get("em_andamento") === "true");
 
   let parcelasJaPagas = 0;
   if (emAndamento) {
@@ -107,7 +116,8 @@ export async function createCompra(
   if (erroExtras) return { error: erroExtras };
 
   revalidar(...rotas(linha.cartao_id));
-  after(() =>
+  // Crédito não é gasto: ninguém precisa ser avisado.
+  if (linha.valor_total > 0) after(() =>
     avisarCompra(sessao.supabase, sessao.userId, {
       tipo: "cartao",
       cartaoId: linha.cartao_id,
